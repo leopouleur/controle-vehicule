@@ -213,7 +213,8 @@ const FICHES = [
      "CLIM DE NUIT",
      "TROMPE DE TOIT",
      "RESERVOIR SUPPLEMENTAIRE",
-     "PRISE HAYON"
+     "PRISE HAYON",
+     "MODIFICATION DE SELLETTE"
     ]
    },
    {
@@ -424,6 +425,7 @@ const FICHES = [
      "CLIM DE NUIT",
      "TROMPE DE TOIT",
      "RESERVOIR SUPPLEMENTAIRE",
+     "MODIFICATION DE SELLETTE",
      "AUTRES DEMANDE"
     ]
    },

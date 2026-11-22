@@ -181,9 +181,22 @@ function finaliserPiedsDePage(doc) {
 function construireRapportPdf(sel) {
   const doc = new PdfDoc();
   let ok = false;
-  if (sel.checklist && construireChecklistPdf(doc)) ok = true;
-  if (sel.pieces && construirePiecesPdf(doc)) ok = true;
-  if (sel.commande && construireCommandePdf(doc)) ok = true;
+  // Impression recto/verso : chaque feuille doit commencer sur un nouveau papier. Si la feuille précédente finit sur une page
+  // impaire (recto), on glisse une page blanche (son verso) pour que la suivante ne soit pas imprimée au dos de la précédente.
+  const ajouter = construire => {
+    const completer = doc.pages.length % 2 === 1;
+    if (completer) {
+      doc.addPage();
+      const msg = winansi("Page laissée blanche (impression recto/verso)");
+      doc.text((PAGE_W + largeur(msg, 7, false)) / 2, 150, msg, 7, false, COUL.gris, true);   // centrée
+    }
+    const ajoutee = construire(doc);
+    if (!ajoutee && completer) doc.pages.pop();
+    return ajoutee;
+  };
+  if (sel.checklist && ajouter(construireChecklistPdf)) ok = true;
+  if (sel.pieces && ajouter(construirePiecesPdf)) ok = true;
+  if (sel.commande && ajouter(construireCommandePdf)) ok = true;
   if (!ok) return null;
   finaliserPiedsDePage(doc);
   return doc.build();
@@ -233,12 +246,21 @@ function construireChecklistPdf(doc) {
   const ent = f.finTravaux ? ["Point de contrôle", "État", "Fin travaux", "Commentaires"] : ["Point de contrôle", "État", "Commentaires"];
   const lignes = [];
   f.sections.forEach((sec, si) => {
-    lignes.push({ section: sec.titre });
     if (sec.type === "travaux") {
+      lignes.push({ section: sec.titre });
       lignes.push({ cells: [{ t: (d.travaux || "").trim() || " \n \n " }], full: true });
       return;
     }
+    // « Demande d'améliorations » : seules les demandes cochées (ou commentées) sont imprimées ; aucune demande = rubrique absente
+    const imprimee = (_, i) => {
+      if (sec.type !== "amelio") return true;
+      const e = d.items[si + ":" + i] || {};
+      return !!(e.v || (e.note || "").trim() || (e.commentaire || "").trim());
+    };
+    if (!sec.items.some(imprimee)) return;
+    lignes.push({ section: sec.titre });
     sec.items.forEach((nom, i) => {
+      if (!imprimee(nom, i)) return;
       const e = d.items[si + ":" + i] || {};
       const com = [sec.type === "pms" && e.qty ? "Qté / viscosité : " + e.qty : "", (e.note || "").trim(), (e.commentaire || "").trim()].filter(Boolean).join(" — ");
       let etat = "", couleurEtat;
