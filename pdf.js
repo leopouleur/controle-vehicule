@@ -75,6 +75,12 @@ class PdfDoc {
     if (fill) this.cur.push(`${this._c(fill)} ${p} f`);
     if (stroke) this.cur.push(`${this._c(stroke, true)} ${((lw || 0.2) * MM).toFixed(2)} w ${p} S`);
   }
+  // Mot en filigrane, en travers de la page courante (45°, centré), semi-transparent par-dessus le contenu pour rester lisible
+  filigrane(bytes, size, rgb) {
+    const c = Math.SQRT1_2, w = largeur(bytes, size, true), cap = size * 0.72 * 25.4 / 72;   // largeur et hauteur de capitale, en mm
+    const x = PAGE_W / 2 - (w / 2) * c + (cap / 2) * c, y = PAGE_H / 2 + (w / 2) * c + (cap / 2) * c;   // départ de la ligne de base (y vers le bas)
+    this.cur.push(`q /GS1 gs ${this._c(rgb)} BT /F2 ${size} Tf ${c.toFixed(4)} ${c.toFixed(4)} ${(-c).toFixed(4)} ${c.toFixed(4)} ${(x * MM).toFixed(2)} ${((PAGE_H - y) * MM).toFixed(2)} Tm (${bytes}) Tj ET Q`);
+  }
   build() {
     let out = "%PDF-1.4\n";
     const offs = [];
@@ -85,7 +91,7 @@ class PdfDoc {
     add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
     add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
     this.pages.forEach((ops, i) => {
-      add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${(PAGE_W * MM).toFixed(2)} ${(PAGE_H * MM).toFixed(2)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + 2 * i} 0 R >>`);
+      add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${(PAGE_W * MM).toFixed(2)} ${(PAGE_H * MM).toFixed(2)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /ExtGState << /GS1 << /ca 0.16 /CA 0.16 >> >> >> /Contents ${6 + 2 * i} 0 R >>`);
       const flux = ops.join("\n");
       add(`<< /Length ${flux.length} >>\nstream\n${flux}\nendstream`);
     });
@@ -186,19 +192,27 @@ function construireRapportPdf(sel) {
   const ajouter = construire => {
     const completer = doc.pages.length % 2 === 1;
     if (completer) {
-      doc.addPage();
+      (doc._blanches = doc._blanches || new Set()).add(doc.addPage());
       const msg = winansi("Page laissée blanche (impression recto/verso)");
       doc.text((PAGE_W + largeur(msg, 7, false)) / 2, 150, msg, 7, false, COUL.gris, true);   // centrée
     }
     const ajoutee = construire(doc);
-    if (!ajoutee && completer) doc.pages.pop();
+    if (!ajoutee && completer) { doc.pages.pop(); doc._blanches.delete(doc.pages.length); }
     return ajoutee;
   };
-  if (sel.checklist && ajouter(construireChecklistPdf)) ok = true;
+  let pagesFiche = 0;                      // la fiche de contrôle est toujours la 1re feuille : ses pages sont les premières du PDF
+  if (sel.checklist && ajouter(construireChecklistPdf)) { ok = true; pagesFiche = doc.pages.length; }
   if (sel.pieces && ajouter(construirePiecesPdf)) ok = true;
   if (sel.commande && ajouter(construireCommandePdf)) ok = true;
   if (!ok) return null;
   finaliserPiedsDePage(doc);
+  if (!state.valide) {                     // contrôle pas encore « Validé » : BROUILLON en travers des pages de la fiche de contrôle seulement
+    for (let i = 0; i < pagesFiche; i++) {
+      if (doc._blanches && doc._blanches.has(i)) continue;
+      doc.cur = doc.pages[i];
+      doc.filigrane("BROUILLON", 120, COUL.ko);
+    }
+  }
   return doc.build();
 }
 
@@ -383,7 +397,7 @@ function construirePiecesPdf(doc) {
         const fin = ecrireCentre(segmentsCellule(c), xa, xb, yb, taille, c.trait ? c.trait * 0.995 : 0);
         if (c.trait) hLigne(fin + 1, fin + c.trait * 0.995, yb + 0.6, FIN);   // blanc à remplir à la main
         if (state.selection[c.id])                                              // pièce à débiter : quantité (la 1re case reste vide)
-          ecrireCentre([{ t: state.qtePieces[c.id] || "1", gras: true, couleur: COUL.accent }], XS[k + 1], XS[k + 2], base(tops[i], h, 12), 12);
+          ecrireCentre([{ t: state.qtePieces[c.id] || qteDefaut(c.id), gras: true, couleur: COUL.accent }], XS[k + 1], XS[k + 2], base(tops[i], h, 12), 12);
       });
     });
     return bas;

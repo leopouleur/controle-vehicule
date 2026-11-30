@@ -137,11 +137,15 @@ function segmentsCellule(c) {
   return segs;
 }
 
-// Sélectionne une pièce à débiter : quantité 1 par défaut, modifiable ensuite dans l'onglet « Pièces à débiter »
+// Quantité proposée d'office pour une pièce : 1, sauf ces pièces qui se changent par lots (toujours modifiable ensuite)
+const QTE_DEFAUT = { p1l29g: "2", p1l30g: "20", p1l31g: "20", p1l33g: "2", p2l8g: "2" };   // Enjoliveurs, C écrous Av, C écrous Ar, Tuyau d'air, Coussins d'air
+const qteDefaut = id => QTE_DEFAUT[id] || "1";
+
+// Sélectionne une pièce à débiter : quantité par défaut, modifiable ensuite dans l'onglet « Pièces à débiter »
 function selectionnerPiece(id) {
   if (state.selection[id]) return false;
   state.selection[id] = true;
-  if (!state.qtePieces[id]) state.qtePieces[id] = "1";
+  if (!state.qtePieces[id]) state.qtePieces[id] = qteDefaut(id);
   return true;
 }
 

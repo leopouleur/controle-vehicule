@@ -28,7 +28,7 @@ function petitesCasesHTML(c) {
   const choisie = !!(piece && state.selection[c.id]);
   let qte = "";
   if (piece && !state.admin) {
-    qte = `<input type="number" data-qte="${c.id}" min="1" inputmode="numeric" value="${choisie ? esc(state.qtePieces[c.id] || "1") : ""}" aria-label="${t("checklist.qte")} : ${esc(c.nom)}">`;
+    qte = `<input type="number" data-qte="${c.id}" min="1" inputmode="numeric" value="${choisie ? esc(state.qtePieces[c.id] || qteDefaut(c.id)) : ""}" aria-label="${t("checklist.qte")} : ${esc(c.nom)}">`;
   } else if (libre && !state.admin) {
     qte = `<input type="number" data-qte-note="${c.id}" min="1" inputmode="numeric" value="${esc(state.qteNotesFeuille[c.id] || "")}" aria-label="${t("checklist.qte")}">`;
   }
@@ -134,6 +134,16 @@ function renderPieces() {
         updatePiecesBadge();
       }, 300);
     }
+  });
+  // Toucher une case quantité vide la remplit d'office (1, ou la quantité habituelle de la pièce) ; on peut aussitôt la retaper.
+  zone.addEventListener("focusin", ev => {
+    const el = ev.target;
+    if (el.tagName !== "INPUT" || el.value.trim()) return;
+    if (el.dataset.qte) el.value = qteDefaut(el.dataset.qte);
+    else if (el.dataset.qteNote) el.value = "1";
+    else return;
+    el.dispatchEvent(new Event("input", { bubbles: true }));   // enregistre la pièce / la quantité
+    try { el.select(); } catch (e) { /* champ numérique : pas de sélection possible */ }
   });
   zone.addEventListener("change", ev => {
     const k = ev.target.dataset.bat; if (!k) return;

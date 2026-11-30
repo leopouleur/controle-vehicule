@@ -1,6 +1,6 @@
 // Onglet « Pièces à commander »
 //  - vue d'ensemble des commentaires de la checklist repérés comme « à commander » (texte noir, lecture seule)
-//  - ajout manuel de pièces avant export
+//  - ajout manuel de pièces avant export (gros bouton « Ajouter une pièce » en bas ; les pièces ajoutées s’affichent dans une carte sans titre)
 function nouvelIdCommande() { return "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
 // Mêmes règles que le PDF (construireCommandePdf, pdf.js) : tout ce qui, dans le champ « Pièce à débiter / à commander »,
@@ -33,7 +33,6 @@ function detecteeHTML() {
 }
 
 function manuelleHTML() {
-  if (!state.commandeManuelle.length) return `<p class="hint empty-list">${t("commande.videManuelle")}</p>`;
   return state.commandeManuelle.map(m => `
     <div class="sel-row manuelle">
       <input type="text" data-manuelle-texte="${m.id}" value="${esc(m.texte)}" placeholder="${t("commande.denomination")}" aria-label="${t("commande.denomination")}">
@@ -46,7 +45,10 @@ function manuelleHTML() {
 function refreshCommande() {
   const a = document.getElementById("commande-detectee"), b = document.getElementById("commande-manuelle");
   if (a) a.innerHTML = detecteeHTML();
-  if (b) b.innerHTML = manuelleHTML();
+  if (b) {
+    b.innerHTML = manuelleHTML();
+    b.parentElement.hidden = !state.commandeManuelle.length;   // la carte n'apparaît que s'il y a des pièces ajoutées
+  }
 }
 
 function renderCommande() {
@@ -65,15 +67,11 @@ function renderCommande() {
       <p class="hint">${t("commande.hint")}</p>
       <div id="commande-detectee"></div>
     </div>
-    <div class="card">
-      <h2>${t("commande.ajoutees")}</h2>
+    <div class="card" hidden>
       <div id="commande-manuelle"></div>
-      <button type="button" class="link" id="btn-ajout-commande">${t("commande.ajouterPiece")}</button>
     </div>
-    <button class="primary-btn" id="pdf-commande" type="button">${t("commande.exporter")}</button>`;
+    <button class="primary-btn" id="btn-ajout-commande" type="button">${t("commande.ajouterPiece")}</button>`;
   refreshCommande();
-
-  document.getElementById("pdf-commande").addEventListener("click", ouvrirExportModal);
 
   document.getElementById("commande-detectee").addEventListener("input", ev => {
     const cle = ev.target.dataset.qteAuto; if (!cle) return;

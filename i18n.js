@@ -96,11 +96,8 @@ const I18N = {
 
     "commande.reperees": "Repérées dans les commentaires",
     "commande.hint": "Pièces citées dans un commentaire de la checklist qui ne correspondent à aucune pièce du catalogue « à débiter ». Pour les corriger, modifiez le commentaire dans l'onglet Checklist.",
-    "commande.ajoutees": "Ajoutées manuellement",
-    "commande.ajouterPiece": "+ Ajouter une pièce",
-    "commande.exporter": "Exporter le contrôle en PDF",
+    "commande.ajouterPiece": "Ajouter une pièce",
     "commande.videDetectee": "Aucun commentaire ne signale de pièce à commander pour le moment.",
-    "commande.videManuelle": "Aucune pièce ajoutée manuellement pour le moment.",
     "commande.denomination": "Dénomination de la pièce",
     "commande.retirer": "Retirer cette pièce",
 
@@ -227,11 +224,8 @@ const I18N = {
 
     "commande.reperees": "Prepoznati u komentarima",
     "commande.hint": "Dijelovi navedeni u komentaru checkliste koji ne odgovaraju nijednom dijelu iz kataloga „za zaduženje“. Za ispravku izmijenite komentar u kartici Checklist.",
-    "commande.ajoutees": "Ručno dodano",
-    "commande.ajouterPiece": "+ Dodaj dio",
-    "commande.exporter": "Izvezi kontrolu u PDF",
+    "commande.ajouterPiece": "Dodaj dio",
     "commande.videDetectee": "Trenutno nijedan komentar ne ukazuje na dio za naručiti.",
-    "commande.videManuelle": "Trenutno nema ručno dodanih dijelova.",
     "commande.denomination": "Naziv dijela",
     "commande.retirer": "Ukloni ovaj dio",
 
