@@ -177,6 +177,12 @@ const POINT_DE_PIECE = {
   p2l3d: { point: "PORTE + BAS DE PORTE + POIGNEE", rubrique: "COTE DROIT CABINE" },   // Reflechissant D
   p2l4d: { point: "PORTE + BAS DE PORTE + POIGNEE", rubrique: "COTE DROIT CABINE" },   // insono D
   p2l7d: "SIEGE CONDUCTEUR + CEINTURE",                         // Ceinture chauf
+  p1l17d: { point: "ECLAIRAGE", rubrique: "FACE AVANT" },       // Ampoule 21w
+  p1l18d: { point: "ECLAIRAGE", rubrique: "FACE AVANT" },       // Navettes
+  p1l19d: { point: "ECLAIRAGE", rubrique: "FACE AVANT" },       // Sans culot 5w
+  p1l20d: { point: "ECLAIRAGE", rubrique: "FACE AVANT" },       // Avec culot 5w
+  p1l21d: { point: "ECLAIRAGE", rubrique: "FACE AVANT" },       // H 7
+  p1l22d: { point: "ECLAIRAGE", rubrique: "FACE AVANT" },       // H 11
   p2l27g: "TAPIS ET HOUSSES",                                   // H pass
   p2l28g: "TAPIS ET HOUSSES",                                   // H chauf AVEC
   p2l29g: "TAPIS ET HOUSSES",                                   // SANS ap tête

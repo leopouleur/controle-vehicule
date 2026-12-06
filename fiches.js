@@ -19,7 +19,8 @@ const FICHES = [
      "MOUSTACHE",
      "MARCHE PIEDS AVANT",
      "I / L / COIN PC / SUPPORT PLAQUE",
-     "OPTIQUES ET CONTOUR DE PHARES"
+     "OPTIQUES ET CONTOUR DE PHARES",
+     "ECLAIRAGE"
     ]
    },
    {
