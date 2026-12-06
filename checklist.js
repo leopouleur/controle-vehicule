@@ -108,6 +108,147 @@ function reconnaitrePieces(texte) {
   return change;
 }
 
+// --- Lien inverse feuille de débit → rapport : une pièce mise sur la feuille (quantité) est aussi notée dans le champ
+// « Pièce à débiter / à commander » du point de checklist correspondant (cherché par son nom dans la fiche en cours) ;
+// la retirer de la feuille la retire du champ. Une pièce n'est reliée que si elle figure ici (id de la case → point de checklist).
+// Si le nom du point existe plusieurs fois dans la fiche (ex. « PORTE + BAS DE PORTE + POIGNEE » : côté gauche puis côté droit),
+// c'est la première occurrence (côté gauche) qui reçoit la pièce. Si la fiche n'a pas ce point, rien n'est écrit.
+const POINT_DE_PIECE = {
+  p1l1g: "RESERVOIRS GO + SANGLE",                               // Bouch gasoil
+  p1l2g: "RESERVOIR ADBLUE + PLAQUE SUPERIEUR",                  // Bouch ADblue
+  p1l3g: "PORTE + BAS DE PORTE + POIGNEE",                       // Tirant porte
+  p1l4g: "PARE BRISE + BALAIS ESSUIS GLACE",                     // Essuie-glace
+  p1l5g: "TESTS ( FREINS / SCR /SUIE / EMBRAYAGE)",              // Plaq de frein
+  p1l6g: "MAIN ROUGE / JAUNE + FLEXIBLE",                       // Main rouge
+  p1l7g: "MAIN ROUGE / JAUNE + FLEXIBLE",                       // Main jaune
+  p1l33g: "MAIN ROUGE / JAUNE + FLEXIBLE",                      // Tuyau d'air
+  p1l8g: "VIDANGE MOTEUR",                                      // Kit moteur
+  p1l24g: "VIDANGE MOTEUR",                                     // Kit EVO
+  p1l9g: "FILTRATIONS",                                         // Filtre à air
+  p1l25g: "FILTRATIONS",                                        // Air EVO
+  p1l3d: "BATTERIES",                                           // Batterie 225AH
+  p1l4d: "BATTERIES",                                           // Batterie AGM
+  p1l5d: "BATTERIES",                                           // Bat GEL REG
+  p1l6d: "FILTRATIONS",                                         // Mise air libre
+  p1l10d: "FILTRATIONS",                                        // Filtre direction
+  p1l11d: "FILTRATIONS",                                        // Filtre de clim
+  p1l12d: "FILTRATIONS",                                        // Filtre dessicat
+  p1l13d: "FILTRATIONS",                                        // Filtre d'hab
+  p1l14d: "FILTRATIONS",                                        // Silencieux APM
+  p1l9d: ["SIEGE CONDUCTEUR + CEINTURE", "ASSISE DE SIEGE PAS ABIME"],   // Assise (Plan image / Bamy)
+  p1l15d: "EXTINCTEUR NEUF",                                    // Extincteur 2kg (rubrique PMS)
+  p1l16d: "EXTINCTEUR NEUF",                                    // Extincteur 6kg (rubrique PMS)
+  p1l10g: "VIDANGE BOITE",                                      // Filtrer BV (boîte de vitesses)
+  p1l11g: ["FEUX", "FEUX + ECLAIRAGE"],                         // Feu gabarit (« FEUX » sur Plan image, « FEUX + ECLAIRAGE » sur Prépa access)
+  p1l19g: "RESERVOIR ADBLUE + PLAQUE SUPERIEUR",                // G ADBLUE
+  p1l20g: "RESERVOIR ADBLUE + PLAQUE SUPERIEUR",                // P ADBLUE
+  p1l23g: "DEFLECTEUR LATERAL",                                 // Serrure DEF (côté gauche cabine : 1re occurrence)
+  p1l29g: { tous: "PARE BOUE + ROUE" },                         // Enjoliveurs (côtés gauche ET droit de la cabine)
+  p1l30g: { tous: "PARE BOUE + ROUE" },                         // C écrous Av
+  p1l31g: { tous: "PARE BOUE + ROUE" },                         // C écrous Ar
+  p1l32g: "FUITE D'HUILE MOTEUR + GOULOTTE",                    // Goulotte inf
+  p1l34g: "CORDON ABS / ECLAIRAGE",                             // Cordon 7 b
+  p1l35g: "CORDON ABS / ECLAIRAGE",                             // Cordon Y
+  p1l36g: "CORDON ABS / ECLAIRAGE",                             // Cordon 15 B
+  p1l37g: "PASSERELLES",                                        // Passerelles
+  p1l38g: "PLAQUE CATA LATERALE ET SUPERIEURE",                 // Plaque Sup E
+  p2l1g: "PLAQUE CATA LATERALE ET SUPERIEURE",                  // Plaque Lat E
+  p2l2g: "VOLANT + SOUFFLET",                                   // Volant
+  p2l3g: { point: "PORTE SOUTE + INTERIEUR SOUTE", rubrique: "COTE DROIT CABINE" },   // Lot de bord (côté DROIT cabine)
+  p2l4g: { point: "PORTE SOUTE + INTERIEUR SOUTE", rubrique: "COTE DROIT CABINE" },   // Kit triangles (côté DROIT cabine)
+  p2l5g: "DEMI AILE + PARE BOUES",                              // Ailes AR AR
+  p2l6g: "DEMI AILE + PARE BOUES",                              // Calot d'aile
+  p2l7g: "SOCLE BOUTEILLE DESHY",                               // Support desy
+  p2l8g: "CONTRÔLE COUSSIN DE SUSPENSION",                      // Coussins d'air
+  p2l9g: "KIT GALETS COURROIES",                                // Kit courroie
+  p2l10g: "KIT GALETS COURROIES",                               // Kit courroie (2e case)
+  p1l29d: "DEMI AILE + PARE BOUES",                             // Capot DROIT (arrière châssis)
+  p1l30d: "DEMI AILE + PARE BOUES",                             // Capot COUDÉ
+  p1l31d: "CHEMINEE + SUPPORT",                                 // Sup cheminée
+  p1l32d: { point: "PORTE SOUTE + INTERIEUR SOUTE", rubrique: "COTE DROIT CABINE" },   // Crick
+  p1l33d: { point: "PORTE + BAS DE PORTE + POIGNEE", rubrique: "COTE GAUCHE CABINE" }, // Joint porte G
+  p1l34d: { point: "PORTE + BAS DE PORTE + POIGNEE", rubrique: "COTE GAUCHE CABINE" }, // Cache pous G
+  p1l35d: { point: "PORTE + BAS DE PORTE + POIGNEE", rubrique: "COTE GAUCHE CABINE" }, // Leche vit G
+  p1l36d: { point: "PORTE + BAS DE PORTE + POIGNEE", rubrique: "COTE GAUCHE CABINE" }, // Reflechissant G
+  p1l37d: { point: "PORTE + BAS DE PORTE + POIGNEE", rubrique: "COTE GAUCHE CABINE" }, // insono G
+  p1l38d: { point: "PORTE + BAS DE PORTE + POIGNEE", rubrique: "COTE DROIT CABINE" },  // Joint porte D
+  p2l1d: { point: "PORTE + BAS DE PORTE + POIGNEE", rubrique: "COTE DROIT CABINE" },   // Cache pous D
+  p2l2d: { point: "PORTE + BAS DE PORTE + POIGNEE", rubrique: "COTE DROIT CABINE" },   // Leche vit D
+  p2l3d: { point: "PORTE + BAS DE PORTE + POIGNEE", rubrique: "COTE DROIT CABINE" },   // Reflechissant D
+  p2l4d: { point: "PORTE + BAS DE PORTE + POIGNEE", rubrique: "COTE DROIT CABINE" },   // insono D
+  p2l7d: "SIEGE CONDUCTEUR + CEINTURE",                         // Ceinture chauf
+  p2l27g: "TAPIS ET HOUSSES",                                   // H pass
+  p2l28g: "TAPIS ET HOUSSES",                                   // H chauf AVEC
+  p2l29g: "TAPIS ET HOUSSES",                                   // SANS ap tête
+  p2l30g: "TAPIS ET HOUSSES",                                   // Tapis MOQ
+  p2l31g: "TAPIS ET HOUSSES",                                   // Tapis C
+  p2l8d: "PAVILLON DE TOIT + ANTENNE",                          // Antenne
+  p2l11d: { point: "PMT", rubrique: "DEMANDE D'AMELIORATIONS" },     // Kit PMT S
+  p2l12d: { point: "FRIGO", rubrique: "DEMANDE D'AMELIORATIONS" },   // Kit frigo
+  p2l19g: "MARCHE PIEDS AVANT",                                 // Par choc av (Ancien T)
+  p2l19d: "MARCHE PIEDS AVANT",                                 // Par choc av (T EVO)
+  p2l20g: "OPTIQUES ET CONTOUR DE PHARES",                      // Coin G (Ancien T)
+  p2l20d: "OPTIQUES ET CONTOUR DE PHARES",                      // Coin G (T EVO)
+  p2l21d: "OPTIQUES ET CONTOUR DE PHARES",                      // Cache G
+  p2l22g: "OPTIQUES ET CONTOUR DE PHARES",                      // Coin D (Ancien T)
+  p2l22d: "OPTIQUES ET CONTOUR DE PHARES",                      // Coin D (T EVO)
+  p2l23d: "OPTIQUES ET CONTOUR DE PHARES",                      // Cache D
+  p2l25d: "OPTIQUES ET CONTOUR DE PHARES",                      // Enjoliveur G
+  p2l27d: "OPTIQUES ET CONTOUR DE PHARES",                      // Enjoliveur D
+  p2l28d: "OPTIQUES ET CONTOUR DE PHARES",                      // Enjo de phare G
+  p2l29d: "OPTIQUES ET CONTOUR DE PHARES",                      // Enjo de phare D
+  p2l11g: { point: "VISCOPE", rubrique: "DEMANDE D'AMELIORATIONS" }   // Kit viscope (« VISCOPE » existe aussi dans EQUIPEMENTS : on vise la demande d'amélioration)
+};
+// Points de checklist reliés à une liaison : texte → 1re occurrence ; liste → 1er nom présent dans la fiche ;
+// { tous: "NOM" } → toutes les occurrences (ex. « PARE BOUE + ROUE » côté gauche ET côté droit de la cabine).
+function pointsDeLiaison(spec, f) {
+  const cherche = (n, tous, rubrique) => {
+    const cible = norm(n), res = [];
+    f.sections.forEach((sec, si) => {
+      if (rubrique && norm(sec.titre) !== norm(rubrique)) return;     // limité à une rubrique (nom de point présent dans plusieurs rubriques)
+      sec.items.forEach((nom, i) => { if (norm(nom) === cible && (tous || !res.length)) res.push(si + ":" + i); });
+    });
+    return res;
+  };
+  if (spec && spec.tous) return cherche(spec.tous, true);
+  if (spec && spec.point) return cherche(spec.point, false, spec.rubrique);
+  for (const n of [].concat(spec)) { const r = cherche(n, false); if (r.length) return r; }
+  return [];
+}
+function lierPieceAuRapport(id, actif) {
+  const spec = POINT_DE_PIECE[id], f = curFiche();
+  if (!spec || !f) return;
+  const piece = piecesConnues().find(p => p.id === id);
+  if (!piece) return;
+  const nom = texteInsere(piece), nn = norm(nom).trim();
+  pointsDeLiaison(spec, f).forEach(cle => {
+    const e = (fdata().items[cle] ||= {});
+    const note = String(e.note || ""), lignes = note.split("\n");
+    if (actif) {
+      if (occurrences(norm(note), nn).length) return;            // déjà citée dans le champ
+      e.note = [note.trimEnd(), nom].filter(Boolean).join("\n");
+      e.open = true;                                              // le champ s'affiche même si le point n'est pas KO
+      // La pièce à changer met aussi le point en défaut : KO (OK / CHEF / KO), « À faire » (entretien PMS), « À faire » (demande d'amélioration).
+      // On retient l'état d'avant (e.auto) pour le rétablir si la pièce est retirée tant que personne n'a touché au point.
+      const sec = f.sections[+cle.split(":")[0]];
+      if (!e.auto) {
+        if (sec.type === "pms") { if (!e.afaire) { e.auto = { avant: { afaire: false } }; e.afaire = true; } }
+        else if (sec.type === "amelio") { if (e.v !== "afaire") { e.auto = { avant: { v: e.v } }; e.v = "afaire"; } }
+        else if (e.v !== "ko") { e.auto = { avant: { v: e.v } }; e.v = "ko"; }
+      }
+    } else if (lignes.some(l => norm(l).trim() === nn) &&
+               !piecesConnues().some(p => p.id !== id && POINT_DE_PIECE[p.id] && state.selection[p.id] && norm(texteInsere(p)).trim() === nn)) {   // 2 cases du même nom (Kit courroie) : on garde tant que l'autre est cochée
+      e.note = lignes.filter(l => norm(l).trim() !== nn).join("\n").trim();
+      if (!e.note && e.auto) {                                    // plus aucune pièce : le point retrouve son état d'avant (sauf si on l'a changé à la main)
+        const av = e.auto.avant;
+        if ("afaire" in av) e.afaire = av.afaire; else e.v = av.v;
+        if (!e.v && !e.afaire) e.fin = undefined;
+        delete e.auto;
+      }
+    }
+  });
+}
+
 // --- Surlignage : pièce déjà « à débiter » en bleu, reste du texte (= deviendra une pièce à commander) en rouge ---
 function surlignerPieces(texte) {
   const t = String(texte ?? "");
@@ -287,7 +428,7 @@ function stats() {
       if (e.v) {
         if (e.v === "ok") s.ok++;
         else if (e.v === "chef") s.chef++;
-        else if (e.v === "ko") { s.ko++; if (!(e.commentaire || "").trim()) s.koSans++; }
+        else if (e.v === "ko") { s.ko++; if (!(e.commentaire || "").trim() && !e.auto) s.koSans++; }   // KO posé par une pièce cochée : la pièce fait office de précision
         else if (e.v === "afaire") s.afaire++;
         else if (e.v === "fait") s.fait++;
         if (besoinTravaux(sec.type, e.v)) { s.aTraiter++; if (e.fin === "ok") s.fin++; }
@@ -436,6 +577,7 @@ function initChecklist() {
       const [si, i] = t.dataset.key.split(":").map(Number);
       const sec = f.sections[si];
       const e = d.items[t.dataset.key] || (d.items[t.dataset.key] = {});
+      delete e.auto;                              // l'état est choisi à la main : plus de rétablissement automatique
       if (sec.type === "pms") {                 // « À faire » et « OK » : cases indépendantes
         e[t.dataset.v] = !e[t.dataset.v];
         if (!e.afaire) e.fin = undefined;

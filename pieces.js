@@ -122,6 +122,8 @@ function renderPieces() {
       const id = el.dataset.qte, v = el.value.trim();
       if (v && Number(v) > 0) { state.selection[id] = true; state.qtePieces[id] = v; }
       else { delete state.selection[id]; delete state.qtePieces[id]; }
+      lierPieceAuRapport(id, !!state.selection[id]);        // notée aussi dans la ligne de checklist correspondante (et mise en KO)
+      updateBadge();
       updatePiecesBadge();
     } else if (el.dataset.edit) {                           // mode modification : nom / référence d'une case
       const c = cellulesEditables().find(x => x.id === el.dataset.edit); if (!c) return;
