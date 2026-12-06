@@ -107,50 +107,51 @@ class PdfDoc {
 
 // --- Tableau avec sauts de page ------------------------------------------------
 const TAILLE = 8, INTERLIGNE = 3.3, PAD = 0.7;
-function tableau(doc, st, cols, entetes, lignes, piedHook) {
+function tableau(doc, st, cols, entetes, lignes, plus = 0) {   // plus = points de police ajoutés (la feuille de commande est imprimée plus gros)
+  const T = TAILLE + plus, k = T / TAILLE, IL = INTERLIGNE * k, HMIN = 4.7 * k;   // tout le reste (interligne, hauteurs) suit la taille
   const dessineEntete = () => {
-    const h = 5.5; let x = MARGE;
+    const h = 5.5 * k; let x = MARGE;
     cols.forEach((w, i) => {
       doc.rect(x, st.y, w, h, COUL.fondTete);
-      doc.text(x + 1.5, st.y + 3.8, winansi(entetes[i]), 7.5, true, [255, 255, 255]);
+      doc.text(x + 1.5, st.y + 3.8 * k, winansi(entetes[i]), 7.5 + plus, true, [255, 255, 255]);
       x += w;
     });
     st.y += h;
   };
   const nouvellePage = () => { doc.addPage(); st.y = 12; dessineEntete(); };
   const mesure = l => {
-    if (l.section) return { h: 5, lignes: null };
+    if (l.section) return { h: 5 * k, lignes: null };
     if (l.full) {
-      const L = decouper(l.cells[0].t || "", cols.reduce((a, b) => a + b, 0) - 3, TAILLE, false);
-      return { h: Math.max(4.7, L.length * INTERLIGNE + 2 * PAD), cellules: [L] };
+      const L = decouper(l.cells[0].t || "", cols.reduce((a, b) => a + b, 0) - 3, T, false);
+      return { h: Math.max(HMIN, L.length * IL + 2 * PAD), cellules: [L] };
     }
-    const cellules = l.cells.map((c, i) => decouper(c.t || "", cols[i] - 3, TAILLE, c.gras));
+    const cellules = l.cells.map((c, i) => decouper(c.t || "", cols[i] - 3, T, c.gras));
     const n = Math.max(1, ...cellules.map(c => c.length));
-    return { h: Math.max(4.7, n * INTERLIGNE + 2 * PAD), cellules };
+    return { h: Math.max(HMIN, n * IL + 2 * PAD), cellules };
   };
   dessineEntete();
   lignes.forEach((l, idx) => {
     const m = mesure(l);
     let besoin = m.h;
-    if (l.section) besoin += 5.5;                       // un titre ne reste pas seul en bas de page
+    if (l.section) besoin += 5.5 * k;                       // un titre ne reste pas seul en bas de page
     if (st.y + besoin > BAS) nouvellePage();
     if (l.section) {
       doc.rect(MARGE, st.y, PAGE_W - 2 * MARGE, m.h, COUL.fondSection, COUL.trait);
-      doc.text(MARGE + 1.5, st.y + 3.8, winansi(l.section), 8.5, true, COUL.accent);
+      doc.text(MARGE + 1.5, st.y + 3.8 * k, winansi(l.section), 8.5 + plus, true, COUL.accent);
       st.y += m.h;
       return;
     }
     if (l.full) {
       doc.rect(MARGE, st.y, cols.reduce((a, b) => a + b, 0), m.h, null, COUL.trait);
-      m.cellules[0].forEach((ligne, k) => doc.text(MARGE + 1.5, st.y + PAD + k * INTERLIGNE + 2.4, ligne, TAILLE, false));
+      m.cellules[0].forEach((ligne, j) => doc.text(MARGE + 1.5, st.y + PAD + j * IL + 2.4 * k, ligne, T, false));
       st.y += m.h;
       return;
     }
     let x = MARGE;
     l.cells.forEach((c, i) => {
       doc.rect(x, st.y, cols[i], m.h, null, COUL.trait);
-      m.cellules[i].forEach((ligne, k) =>
-        doc.text(x + 1.5, st.y + PAD + k * INTERLIGNE + 2.4, ligne, TAILLE, c.gras, c.couleur));
+      m.cellules[i].forEach((ligne, j) =>
+        doc.text(x + 1.5, st.y + PAD + j * IL + 2.4 * k, ligne, T, c.gras, c.couleur));
       x += cols[i];
     });
     st.y += m.h;
@@ -451,24 +452,24 @@ function construireCommandePdf(doc) {
 
   doc.addPage();
   let py = 12;
-  doc.text(MARGE, py + 5, winansi("PIÈCES À COMMANDER"), 16, true, COUL.accent);
-  doc.text(PAGE_W - MARGE, py + 5, winansi(f.nom), 9, true, COUL.gris, true);
-  py += 9;
+  doc.text(MARGE, py + 5.5, winansi("PIÈCES À COMMANDER"), 18, true, COUL.accent);
+  doc.text(PAGE_W - MARGE, py + 5.5, winansi(f.nom), 11, true, COUL.gris, true);
+  py += 10;
   doc.rect(MARGE, py, PAGE_W - 2 * MARGE, 0.5, COUL.accent);
   py += 5;
   const resume = [v.immat && "Véhicule : " + v.immat, v.date && "Date : " + dateFR(v.date),
     v.controleur && "Contrôleur : " + v.controleur]
     .filter(Boolean).join("     ");
-  if (resume) { doc.text(MARGE, py + 2, winansi(resume), 9, false, COUL.texte); py += 6; }
+  if (resume) { doc.text(MARGE, py + 2, winansi(resume), 11, false, COUL.texte); py += 7; }
   const ors = [v.orMagasin && "OR magasin : " + v.orMagasin, v.vin && "OR atelier : " + v.vin].filter(Boolean).join("     ");
-  if (ors) { doc.text(MARGE, py + 2, winansi(ors), 10, true, COUL.texte); py += 7; }
+  if (ors) { doc.text(MARGE, py + 2, winansi(ors), 12, true, COUL.texte); py += 8; }
 
   const st = { y: py };
   tableau(doc, st, [26, 164], ["Quantité", "Dénomination"],
     lignes.map(l => ({ cells: [
       { t: l.qte, gras: true, couleur: COUL.accent },
       { t: l.texte }
-    ] })));
+    ] })), 4);   // police +4 pt par rapport au tableau de la fiche de contrôle (8 → 12 pt)
 
   appliquerPiedDePage(doc, debut, ["Pièces à commander", f.nom, v.immat].filter(Boolean).join(" · "), 291);
   return true;
