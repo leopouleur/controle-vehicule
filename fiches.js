@@ -1,4 +1,4 @@
-// Fiches de contrôle générées à partir des 5 fichiers Excel d'origine.
+// Fiches de contrôle générées à partir des 5 fichiers Excel d'origine, plus la fiche EXPORT ajoutée à la main.
 // Types de section : std (OK/CHEF/KO), diag (OK/KO), pms (À faire/OK + quantité), amelio (À faire/Fait), travaux (texte libre).
 const FICHES = [
  {
@@ -196,7 +196,9 @@ const FICHES = [
      "BATTERIES",
      "FILTRE A PARTICULES",
      "FILTRATIONS",
-     "EXTINCTEUR NEUF"
+     "EXTINCTEUR NEUF",
+     "FILTRE ADBLUE ( E-SCR )",
+     "CALE FLEXIBLE DE CLIM ( T HIGH )"
     ]
    },
    {
@@ -409,7 +411,9 @@ const FICHES = [
      "BATTERIES",
      "FILTRE A PARTICULES",
      "FILTRATIONS",
-     "EXTINCTEUR NEUF"
+     "EXTINCTEUR NEUF",
+     "FILTRE ADBLUE ( E-SCR )",
+     "CALE FLEXIBLE DE CLIM ( T HIGH )"
     ]
    },
    {
@@ -608,5 +612,33 @@ const FICHES = [
    "** PNEUS RETAILLER INTERDIT",
    "*** ECHANGE ELEMENTS CASSER OU MANQUANT"
   ]
+ },
+ {
+  "id": "export",
+  "nom": "EXPORT",
+  "finTravaux": true,
+  "sections": [
+   {
+    "titre": "CONTRÔLE EXPORT",
+    "type": "std",
+    "items": [
+     "CONTRÔLE ECLAIRAGE",
+     "CONTRÔLE GENERAL DU VEHICULE",
+     "CONTRÔLE SOUS CHASSIS",
+     "CONTRÔLE DES CODES DEFAUTS AU TDB",
+     "MISES A JOUR VDA ET OTS",
+     "CONTRÔLE PLAQUETTES / EMBRAYAGE / SCR",
+     "CONTRÔLE PNEUMATIQUE",
+     "ECHANGE FILTRES A GASOIL",
+     "CONTRÔLE DES JAUGES ET RESERVOIRS A GASOIL"
+    ]
+   },
+   {
+    "titre": "TRAVAUX SUPPLEMENTAIRES",
+    "type": "travaux",
+    "items": []
+   }
+  ],
+  "notes": []
  }
 ];
