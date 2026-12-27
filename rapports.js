@@ -107,17 +107,49 @@ function rapportLigneHTML(r) {
   </div>`;
 }
 
+// --- Dossiers par collaborateur : chaque contrôle est rangé selon le nom saisi dans « Contrôleur » (onglet Véhicule) ---
+const COLLABORATEURS = ["Abdulah", "Abel", "Alexis", "Ambre", "David", "Emir", "Guelor", "Louis", "Marco", "Murat", "Sedic", "Tanguy"];
+// Dossier d'un nom saisi : « louis », « Louis D. »… → « Louis » ; nom inconnu ou vide → "" (dossier « Autres »)
+function collaborateurDe(nom) {
+  const n = norm(String(nom || "")).trim().replace(/\s+/g, " ");
+  if (!n) return "";
+  return COLLABORATEURS.find(c => { const k = norm(c); return n === k || n.startsWith(k + " ") || n.startsWith(k + "-"); }) || "";
+}
+const dossiersOuverts = new Set();     // dossiers dépliés (mémoire de la session)
+let dossiersInit = false;
+
+function dossierHTML(cle, titre, rapports) {
+  const nbValides = rapports.filter(r => r.valide).length, nbEnCours = rapports.length - nbValides;
+  const pastilles = rapports.length
+    ? `${nbEnCours ? `<span class="pastille-n rouge">${nbEnCours}</span>` : ""}${nbValides ? `<span class="pastille-n verte">${nbValides}</span>` : ""}`
+    : "";
+  return `<details class="cat dossier" data-dossier="${esc(cle)}" ${dossiersOuverts.has(cle) ? "open" : ""}>
+    <summary><span>📁 ${esc(titre)}</span><span class="dossier-n">${pastilles}<span class="count">${rapports.length}</span></span></summary>
+    ${rapports.length ? rapports.map(rapportLigneHTML).join("") : `<p class="hint dossier-vide">${t("historique.dossierVide")}</p>`}
+  </details>`;
+}
+
 function renderHistorique() {
   const root = document.getElementById("tab-historique");
   const liste = listeRapports();
-  root.innerHTML = liste.length
-    ? `<div class="card">
-        <h2>${t("historique.titre")} <span class="count">${liste.length}</span></h2>
-        <p class="hint">${t("historique.hint")}</p>
-        ${liste.map(rapportLigneHTML).join("")}
-      </div>`
-    : `<div class="card empty"><p>${t("historique.vide")}</p></div>`;
+  const parDossier = new Map(COLLABORATEURS.map(n => [n, []])), autres = [];
+  liste.forEach(r => { const d = collaborateurDe(r.vehicule && r.vehicule.controleur); (d ? parDossier.get(d) : autres).push(r); });
+  if (!dossiersInit) {                               // 1re visite : le dossier du contrôle en cours est déplié
+    dossiersInit = true;
+    const courant = liste.find(r => r.id === state.rapportId);
+    if (courant) dossiersOuverts.add(collaborateurDe(courant.vehicule && courant.vehicule.controleur) || "_autres");
+  }
+  root.innerHTML = `<div class="card">
+      <h2>${t("historique.titre")} <span class="count">${liste.length}</span></h2>
+      <p class="hint">${t("historique.hint")}</p>
+      ${liste.length ? "" : `<p class="hint">${t("historique.vide")}</p>`}
+    </div>
+    ${COLLABORATEURS.map(n => dossierHTML(n, n, parDossier.get(n))).join("")}
+    ${autres.length ? dossierHTML("_autres", t("historique.autres"), autres) : ""}`;
   initRapportsListeners(root);
+  root.querySelectorAll("details.dossier").forEach(d => d.addEventListener("toggle", () => {
+    if (d.open) dossiersOuverts.add(d.dataset.dossier); else dossiersOuverts.delete(d.dataset.dossier);
+  }));
 }
 
 function initRapportsListeners(root) {

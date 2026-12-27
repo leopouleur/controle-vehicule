@@ -26,12 +26,14 @@ function renderVehicule() {
       ? `<textarea id="v-${c.id}">${val}</textarea>`
       : `<input id="v-${c.id}" type="${c.type}" value="${val}" placeholder="${c.ph || ""}"
            ${c.chiffres ? 'inputmode="numeric" pattern="[0-9]*" autocomplete="off"' : ""}
-           ${c.id === "immat" ? 'autocapitalize="characters"' : ""}>`;
+           ${c.id === "immat" ? 'autocapitalize="characters"' : ""}
+           ${c.id === "controleur" ? 'list="collaborateurs" autocomplete="off" autocapitalize="words"' : ""}>`;
     return `<div class="${c.full ? "full" : ""}"><label for="v-${c.id}">${t(c.labelKey)}</label>${input}</div>`;
   }).join("");
 
   root.innerHTML = `
     <div class="card"><h2>${esc(f.nom)} ${t("vehicule.titreSuffixe")}</h2><div class="grid">${champs}</div></div>
+    <datalist id="collaborateurs">${COLLABORATEURS.map(n => `<option value="${n}">`).join("")}</datalist>
     <button class="primary-btn" id="go-checklist" type="button">${t("vehicule.passer")}</button>`;
 
   VEHICULE_CHAMPS.forEach(c => {
@@ -39,6 +41,10 @@ function renderVehicule() {
     el.addEventListener("input", () => {
       if (c.chiffres && /\D/.test(el.value)) el.value = el.value.replace(/\D/g, "");   // OR : chiffres uniquement
       state.vehicule[c.id] = el.value;
+    });
+    if (c.id === "controleur") el.addEventListener("change", () => {   // « louis » → « Louis » (même graphie que le dossier de l'historique)
+      const nom = COLLABORATEURS.find(n => norm(n) === norm(el.value).trim());
+      if (nom) { el.value = nom; state.vehicule.controleur = nom; }
     });
   });
   document.getElementById("go-checklist").addEventListener("click", () => showTab("checklist"));
