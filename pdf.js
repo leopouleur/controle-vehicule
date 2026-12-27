@@ -13,6 +13,8 @@ const COUL = {
 const WIN_SPECIAL = { "€": 128, "‚": 130, "ƒ": 131, "„": 132, "…": 133, "†": 134, "‡": 135, "ˆ": 136,
   "‰": 137, "Š": 138, "‹": 139, "Œ": 140, "Ž": 142, "‘": 145, "’": 146, "“": 147, "”": 148, "•": 149,
   "–": 150, "—": 151, "˜": 152, "™": 153, "š": 154, "›": 155, "œ": 156, "ž": 158, "Ÿ": 159 };
+// Lettres absentes de WinAnsi (č, ć, đ du bosniaque, ł…) : remplacées par leur équivalent sans accent plutôt que par « ? »
+const WIN_TRANSLIT = { "đ": "dj", "Đ": "Dj", "ł": "l", "Ł": "L", "ħ": "h", "Ħ": "H", "ı": "i", "ŋ": "n" };
 // Texte -> chaîne où 1 caractère = 1 octet WinAnsi
 function winansi(s) {
   let out = "";
@@ -23,7 +25,8 @@ function winansi(s) {
     else if (c >= 32 && c < 127) out += ch;
     else if (c >= 160 && c <= 255) out += ch;
     else if (WIN_SPECIAL[ch]) out += String.fromCharCode(WIN_SPECIAL[ch]);
-    else out += (c < 32 ? "" : "?");
+    else if (c < 32) out += "";
+    else { const base = WIN_TRANSLIT[ch] || ch.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); out += /^[\x20-\x7e]+$/.test(base) ? base : "?"; }
   }
   return out;
 }

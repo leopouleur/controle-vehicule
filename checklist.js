@@ -267,14 +267,13 @@ function surlignerPieces(texte) {
   });
   return out + marque(t.slice(pos), "piece-a-commander");
 }
-// --- Points « Contrôle niveau » et « Entretien selon PMS » : commentaire toujours en vert, jamais une pièce à commander ---
+// --- Points « Contrôle niveau » : commentaire toujours en vert, jamais une pièce à commander (les points PMS, eux, se comportent comme les autres : bleu = débit, rouge = commande) ---
 function estInfoVerte(cle) {
   if (!cle) return false;
   const f = curFiche();
   const [si, i] = cle.split(":").map(Number);
   const sec = f && f.sections[si];
   if (!sec) return false;
-  if (sec.type === "pms") return true;
   const nom = sec.items && sec.items[i];
   return !!nom && norm(nom).includes("controle niveau");
 }
